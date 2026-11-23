@@ -1,5 +1,28 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "python-3.11"]
 
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
+
+[workflows]
+
+[[workflows.workflow]]
+name = "Run"
+mode = "sequential"
+author = 41654175
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python main.py"
+
+[[workflows.workflow]]
+name = "run"
+mode = "sequential"
+author = 41654175
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = ""
+
+[nix]
+packages = ["run"]

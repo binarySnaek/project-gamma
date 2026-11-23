@@ -1,5 +1,13 @@
 {
   "name": "blank-coding-project",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "discord": "^0.8.2",
+    "discord.py": "^1.0.0",
+    "dotenv": "^18.0.10",
+    "logging": "^4.2.0",
+    "module": "^2.0.0",
+    "python": "^0.0.4"
+  }
 }
