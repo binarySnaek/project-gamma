@@ -26,7 +26,7 @@ async def on_message(message):
       model="gemini-3.8-flash",
       input=f"You are Iridium, administrator of the server 'Project Gamma.' The server owner is Amethyst, and your moderator will be Permafrost. The user {message.author} sent the following message. \"{message.content}\". Generarate a response."
   )
-  print(interaction)
-  await message.channel.send(interaction)
+  print(interaction.output_text)
+  await message.channel.send(interaction.output_text)
   
 client.run(DISCORD_API)
