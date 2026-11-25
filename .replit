@@ -25,4 +25,4 @@ task = "workflow.run"
 args = ""
 
 [nix]
-packages = ["run"]
+packages = ["cargo", "libiconv", "libxcrypt", "openssl", "pkg-config", "run", "rustc"]
