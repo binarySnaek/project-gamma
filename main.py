@@ -1,3 +1,4 @@
+import tenacity
 from cryptography.hazmat.asn1 import Null
 import discord
 from discord.ext import commands
@@ -29,7 +30,7 @@ interaction = GEMINI.interactions.create(
 )
 robots=[1574265972448174220, 1574225692965732414, 1115823324249997313]
 amethyst=1115823324249997313
-channels = {}
+tchannels = {}
 PREVID=interaction.id
 with open("previd.txt", "r", encoding="utf-8") as file:
   content = file.read()
@@ -41,15 +42,15 @@ async def on_ready():
   await client.get_channel(mainchannel).send(f"{NAME} is online.")
 @client.event
 async def on_message(message):
-  global channels
+  global tchannels
   for c in message.guild.channels:
-    channels.clear()
-    channels[str(c.name)]=int(c.id)
+    tchannels.clear()
+    tchannels[str(c.name)]=int(c.id)
     print(str(c.name))
     print(str(c.name)=="tech-and-strategy")
     print(c.name)
-    print(f"{channels[str(c.name)]} AJAJAJAAJAJAJJAJA")
-  print(channels["tech-and-strategy"])
+    print(f"{tchannels[str(c.name)]} AJAJAJAAJAJAJJAJA")
+  print(tchannels["tech-and-strategy"])
   global curchannel
   cchannel=client.get_channel(curchannel)
   print(cchannel.name)
@@ -99,7 +100,7 @@ async def on_message(message):
     PREVID=interaction.id
     print(interaction)
     if(interaction.output_text.startswith("!switchchannel")):
-      curchannel=channels[interaction.output_text[15:]]
+      curchannel=tchannels[interaction.output_text[15:]]
       await cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
       cchannel=client.get_channel(curchannel)
       await cchannel.send(f"?{NAME} has joined the channel")
@@ -107,12 +108,12 @@ async def on_message(message):
     elif(interaction.output_text.startswith("!createchannel")):
       achannel= await message.guild.create_text_channel(name=interaction.output_text[15:])
       await cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
-      channels[interaction.output_text[15:]]=achannel.id
+      tchannels[interaction.output_text[15:]]=achannel.id
     elif(interaction.output_text.startswith("!deletechannel")):
-      dchannel = client.get_channel(channels[interaction.output_text[15:]])
+      dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
       await cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
       await dchannel.delete(reason=None)
-      del channels[interaction.output_text[15:]]
+      del tchannels[interaction.output_text[15:]]
     elif(interaction.output_text.startswith("!help")):
       await cchannel.send(f"?{NAME} used the !help command\"")
       interaction = GEMINI.interactions.create(
