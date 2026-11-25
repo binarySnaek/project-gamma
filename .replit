@@ -26,3 +26,7 @@ args = ""
 
 [nix]
 packages = ["cargo", "libiconv", "libxcrypt", "openssl", "pkg-config", "run", "rustc"]
+
+[userenv]
+
+[userenv.shared]
