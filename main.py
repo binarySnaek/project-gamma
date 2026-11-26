@@ -32,7 +32,9 @@ amethyst=1115823324249997313
 tchannels = {}
 activitylist=""
 activity = ""
-messages = ""
+messages = "In your current channel, here are the posts: "
+postmessage = ""
+cursever=Null
 PREVID=interaction.id
 with open("previd.txt", "r", encoding="utf-8") as file:
   content = file.read()
@@ -44,15 +46,16 @@ async def on_ready():
   await client.get_channel(mainchannel).send(f"{NAME} is back online.")
 @client.event
 async def on_message(message):
+  curserver=message.guild
   global tchannels
   global activity
   global messages
   tchannels.clear()
-  for c in message.guild.channels:
+  for c in curserver.channels:
     tchannels[str(c.name)]=int(c.id)
   global curchannel
   cchannel=client.get_channel(curchannel)
-  activitylist=f"The following channels have posts in them. If you wouldl ike to switch to any of them, please use !switchchannel. You are currently in the {cchannel.name} channels. Recently, other people have also posted in the following channels: "
+  activitylist=f"The following channels have posts in them. If you would like to switch to any of them, please use !switchchannel. You are currently in the {cchannel.name} channels. Recently, other people have also posted in the following channels: "
   global PREVID
   if(message.author==client.user):
     return
@@ -65,105 +68,88 @@ async def on_message(message):
   if message.channel.id != curchannel:
     activity += message.channel.name + " "
   else:
-    messages += (
-      f"At {datetime.now()}, {message.author.display_name} "
-      f"posted the following: '{message.content}.'"
-    )
-def parsemessage():
-  global messages
-  
-  while True:
+    global messages
+    messages += "At"
+    messages += str(datetime.now())
+    messages += ", "
+    messages += message.author.display_name
+    messages += " posted the following: '"
+    messages += message.content
+    messages += ".' "
 
+def parsemessage(): 
+  print("SCREAM")
+  global messages
+  global activity
+  while True:
+    activity+=messages
     global tchannels
     tchannels.clear()
-    for c in message.guild.channels:
+    for c in curserver.channels:
       tchannels[str(c.name)]=int(c.id)
     global curchannel
     cchannel=client.get_channel(curchannel)
     global PREVID
-    async with cchannel.typing():
-      if(message.channel.id!=curchannel and not message.content.startswith('?')):
-        interaction = GEMINI.interactions.create(
-            model="gemini-3.5-flash-lite",
-            input=f"The user {message.author.display_name} sent a message in the chanenl {message.channel.name}. Would you like to switch over to that channel? You are currently in {cchannel.name}. Please answer with 'Y' or 'N' verbatim,",
-          previous_interaction_id=PREVID
-        )
-        PREVID=interaction.id 
-        if(interaction.output_text=='Y'):
-          interaction = GEMINI.interactions.create(
-            model="gemini-3.5-flash-lite",
-            input=f"You have switched over to channel {message.channel.name}",
-            previous_interaction_id=PREVID
-          )
-          await cchannel.send(f"?{NAME} has left the channel to {message.channel}")
-          PREVID=interaction.id
-          curchannel=message.channel.id
-          cchannel=message.channel
-          await cchannel.send(f"?{NAME} has joined the channel")
-        else:
-          interaction = GEMINI.interactions.create(
-            model="gemini-3.5-flash-lite",
-            input=f"You answered no, you are staying in {cchannel.name}",
-            previous_interaction_id=PREVID
-          )
-          PREVID=interaction.id 
-        return
+    asyncio.sleep(10)
+    interaction = GEMINI.interactions.create(
+        model="gemini-3.5-flash-lite",
+        input=activity,
+      previous_interaction_id=PREVID
+    )
+    PREVID=interaction.id
+    print(interaction)
+    if(interaction.output_text.startswith("!switchchannel")):
+      curchannel=tchannels[interaction.output_text[15:]]
+      cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
+      cchannel=client.get_channel(curchannel)
+      cchannel.send(f"?{NAME} has joined the channel")
 
-      await asyncio.sleep(10)
+    elif(interaction.output_text.startswith("!createchannel")):
+      achannel= curserver.create_text_channel(name=interaction.output_text[15:])
+      cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
+      tchannels[interaction.output_text[15:]]=achannel.id
+    elif(interaction.output_text.startswith("!deletechannel")):
+      dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
+      cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
+      dchannel.delete(reason=None)
+      del tchannels[interaction.output_text[15:]]
+    elif(interaction.output_text.startswith("!help")):
+      cchannel.send(f"?{NAME} used the !help command\"")
       interaction = GEMINI.interactions.create(
           model="gemini-3.5-flash-lite",
-          input=f"The user {message.author.display_name} sent the following message on the !{message.channel.name} channel. It is currently {datetime.now()}\"{message.content}\". If you would like a refresher on your valid commands, do !help",
+          input=f"{helpstr}", 
+          previous_interaction_id=PREVID
+      )
+      PREVID=interaction.id
+    elif(interaction.output_text.startswith("!viewchannels")):
+      postmessage = (f"?{NAME} is viewing the channels")
+      ch = ""
+      for c in client.get_all_channels():
+        ch=ch+c.name+", "
+      interaction = GEMINI.interactions.create(
+          model="gemini-3.5-flash-lite",
+          input=f"The following is all the channel names: {ch}", 
+          previous_interaction_id=PREVID
+      )
+      PREVID=interaction.id
+    elif(interaction.output_text.startswith("!post")):
+      postmessage = interaction.output_text[6:]
+    elif(interaction.output_text.startswith("!curchannel")):
+      postmessage = f"?{NAME} is looking at the current channel"
+      interaction = GEMINI.interactions.create(
+        model="gemini-3.5-flash-lite",
+        input=f"You are currently on the channel {cchannel.name}", 
         previous_interaction_id=PREVID
       )
       PREVID=interaction.id
-      print(interaction)
-      if(interaction.output_text.startswith("!switchchannel")):
-        curchannel=tchannels[interaction.output_text[15:]]
-        await cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
-        cchannel=client.get_channel(curchannel)
-        await cchannel.send(f"?{NAME} has joined the channel")
-
-      elif(interaction.output_text.startswith("!createchannel")):
-        achannel= await message.guild.create_text_channel(name=interaction.output_text[15:])
-        await cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
-        tchannels[interaction.output_text[15:]]=achannel.id
-      elif(interaction.output_text.startswith("!deletechannel")):
-        dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
-        await cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
-        await dchannel.delete(reason=None)
-        del tchannels[interaction.output_text[15:]]
-      elif(interaction.output_text.startswith("!help")):
-        await cchannel.send(f"?{NAME} used the !help command\"")
-        interaction = GEMINI.interactions.create(
-            model="gemini-3.5-flash-lite",
-            input=f"{helpstr}", 
-            previous_interaction_id=PREVID
-        )
-        PREVID=interaction.id
-      elif(interaction.output_text.startswith("!viewchannels")):
-        await cchannel.send(f"?{NAME} is viewing the channels")
-        ch = ""
-        for c in client.get_all_channels():
-          ch=ch+c.name+", "
-        interaction = GEMINI.interactions.create(
-            model="gemini-3.5-flash-lite",
-            input=f"The following is all the channel names: {ch}", 
-            previous_interaction_id=PREVID
-        )
-        PREVID=interaction.id
-      elif(interaction.output_text.startswith("!post")):
-        await cchannel.send(interaction.output_text[6:])
-      elif(interaction.output_text.startswith("!curchannel")):
-        await cchannel.send(f"?{NAME} is looking at the current channel")
-        interaction = GEMINI.interactions.create(
-          model="gemini-3.5-flash-lite",
-          input=f"You are currently on the channel {cchannel.name}", 
-          previous_interaction_id=PREVID
-        )
-        PREVID=interaction.id
-      else:
-        await cchannel.send(interaction.output_text)
+    else:
+      cchannel.send(interaction.output_text)
+    messages=""
+    activity = ""
     time.sleep(random.randint(10, 20))
+    if(messages=="In your current channel, here are the posts: "):
+      messages = "There were no recent posts in your channel. "
+    
 client.run(DISCORD_API)
 replying = threading.Thread(target=parsemessage, daemon=True)
 replying.start()
