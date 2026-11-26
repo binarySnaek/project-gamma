@@ -55,6 +55,7 @@ async def on_message(message):
   global activity
   global messages
   global postmessage
+  global activitylist
   tchannels.clear()
   for c in curserver.channels:
     tchannels[str(c.name)]=int(c.id)
