@@ -44,6 +44,7 @@ with open("previd.txt", "r", encoding="utf-8") as file:
 
 @client.event
 async def on_ready():
+  parsemessage.start()
   await client.get_channel(mainchannel).send(f"{NAME} is back online.")
 @client.event
 async def on_message(message):
@@ -163,4 +164,3 @@ async def parsemessage():
     
 
 client.run(DISCORD_API)
-parsemessage.start()
