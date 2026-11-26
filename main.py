@@ -169,7 +169,7 @@ async def parsemessage():
     await cchannel.send(interaction.output_text)
   messages =  ""
   activity = ""
-  time.sleep(random.randint(0, 10))
+  #time.sleep(random.randint(0, 10))
     
 
 client.run(DISCORD_API)
