@@ -1,7 +1,7 @@
 import tenacity
 from cryptography.hazmat.asn1 import Null
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 import re
 import logging
 import os
@@ -10,6 +10,7 @@ import random
 from google import genai
 import threading
 import sys
+import time
 from datetime import datetime
 NAME=os.environ['NAME']
 DISCORD_API = os.environ['DISCORD_API_KEY']
@@ -34,7 +35,7 @@ activitylist=""
 activity = ""
 messages = "In your current channel, here are the posts: "
 postmessage = ""
-cursever=Null
+curserver=Null
 PREVID=interaction.id
 with open("previd.txt", "r", encoding="utf-8") as file:
   content = file.read()
@@ -46,6 +47,7 @@ async def on_ready():
   await client.get_channel(mainchannel).send(f"{NAME} is back online.")
 @client.event
 async def on_message(message):
+  global curserver
   curserver=message.guild
   global tchannels
   global activity
@@ -76,28 +78,38 @@ async def on_message(message):
     messages += " posted the following: '"
     messages += message.content
     messages += ".' "
-
-def parsemessage(): 
+@tasks.loop(seconds=10)
+async def parsemessage(): 
   print("SCREAM")
   global messages
   global activity
-  while True:
+  global curserver
+  while (True):
+    global curchannel
+    cchannel=client.get_channel(curchannel)
+    if(curserver==Null):
+      continue
+    if(activity==""):
+      activity=f"There are no posts in other channels. You are currently in the {cchannel.name} channel"
+    else:
+      activity=activitylist+activity
+    activitylist=""
     activity+=messages
     global tchannels
     tchannels.clear()
     for c in curserver.channels:
       tchannels[str(c.name)]=int(c.id)
-    global curchannel
-    cchannel=client.get_channel(curchannel)
     global PREVID
-    asyncio.sleep(10)
+    time.sleep(10)
     interaction = GEMINI.interactions.create(
         model="gemini-3.5-flash-lite",
         input=activity,
       previous_interaction_id=PREVID
     )
     PREVID=interaction.id
-    print(interaction)
+    print(activity)
+    print(messages)
+    print(interaction.output_text)
     if(interaction.output_text.startswith("!switchchannel")):
       curchannel=tchannels[interaction.output_text[15:]]
       cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
@@ -146,10 +158,9 @@ def parsemessage():
       cchannel.send(interaction.output_text)
     messages=""
     activity = ""
-    time.sleep(random.randint(10, 20))
+    time.sleep(random.randint(0, 10))
     if(messages=="In your current channel, here are the posts: "):
       messages = "There were no recent posts in your channel. "
     
+
 client.run(DISCORD_API)
-replying = threading.Thread(target=parsemessage, daemon=True)
-replying.start()
