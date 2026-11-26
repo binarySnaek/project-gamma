@@ -161,5 +161,6 @@ async def parsemessage():
   if(messages=="In your current channel, here are the posts: "):
     messages = "There were no recent posts in your channel. "
     
-parsemessage.start()
+
 client.run(DISCORD_API)
+parsemessage.start()
