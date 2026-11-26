@@ -106,6 +106,7 @@ async def parsemessage():
     messages = "There were no recent posts in your channel. "
   activitylist=""
   activity+=messages
+  print(activity)
   global tchannels
   tchannels.clear()
   for c in curserver.channels:
