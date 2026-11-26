@@ -35,6 +35,7 @@ activitylist=""
 activity = ""
 messages = "In your current channel, here are the posts: "
 postmessage = ""
+
 curserver=Null
 PREVID=interaction.id
 with open("previd.txt", "r", encoding="utf-8") as file:
@@ -53,6 +54,7 @@ async def on_message(message):
   global tchannels
   global activity
   global messages
+  global postmessage
   tchannels.clear()
   for c in curserver.channels:
     tchannels[str(c.name)]=int(c.id)
@@ -79,6 +81,11 @@ async def on_message(message):
     messages += " posted the following: '"
     messages += message.content
     messages += ".' "
+  if(postmessage!=""):
+    print(postmessage)
+    cchannel.send(postmessage)
+    postmessage=""
+  
 @tasks.loop(seconds=10)
 async def parsemessage(): 
   print("SCREAM")
@@ -86,6 +93,7 @@ async def parsemessage():
   global activity
   global curserver
   global curchannel
+  global postmessage
   cchannel=client.get_channel(curchannel)
   if(curserver==Null):
     return
@@ -100,7 +108,7 @@ async def parsemessage():
   for c in curserver.channels:
     tchannels[str(c.name)]=int(c.id)
   global PREVID
-  time.sleep(10)
+  asyncio.sleep(10)
   interaction = GEMINI.interactions.create(
       model="gemini-3.5-flash-lite",
       input=activity,
@@ -111,22 +119,23 @@ async def parsemessage():
   print(messages)
   print(interaction.output_text)
   if(interaction.output_text.startswith("!switchchannel")):
+    switcher=cchannel.name
     curchannel=tchannels[interaction.output_text[15:]]
-    cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
     cchannel=client.get_channel(curchannel)
-    cchannel.send(f"?{NAME} has joined the channel")
+    postmessage2=f"?{NAME} has joined the channel"
+    
 
   elif(interaction.output_text.startswith("!createchannel")):
     achannel= curserver.create_text_channel(name=interaction.output_text[15:])
-    cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
+    postmessage=f"?{NAME} has created the channel \" {interaction.output_text[15:]}\""
     tchannels[interaction.output_text[15:]]=achannel.id
   elif(interaction.output_text.startswith("!deletechannel")):
     dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
-    cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
+    postmessage=f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\""
     dchannel.delete(reason=None)
     del tchannels[interaction.output_text[15:]]
   elif(interaction.output_text.startswith("!help")):
-    cchannel.send(f"?{NAME} used the !help command\"")
+    postmessage=f"?{NAME} used the !help command\""
     interaction = GEMINI.interactions.create(
         model="gemini-3.5-flash-lite",
         input=f"{helpstr}", 
@@ -155,7 +164,7 @@ async def parsemessage():
     )
     PREVID=interaction.id
   else:
-    cchannel.send(interaction.output_text)
+    postmessage=interaction.output_text
   messages=""
   activity = ""
   time.sleep(random.randint(0, 10))
