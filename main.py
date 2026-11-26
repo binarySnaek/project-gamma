@@ -26,9 +26,9 @@ guild=Null
 helpstr = "You can do the following things: \"!createchannel [channelname]\" creates a channel with that name. \"!switchchannel [channelname]\" Switches the channel you post in. \"!curchannel\" See what channel you are currently on \"!post [message] \" posts that message to your current channel. \"!viewchannels\" lets you view all the channels. \"!help\" allows you to view all of this information again. \"!deletechannel [channelname]\" deletes that channel. If you do a non-!post command, you have to post that command and just that command. If you post anything else before or after your message, it will fail. Thank you."
 interaction = GEMINI.interactions.create(
     model="gemini-3.5-flash-lite",
-    input=f"You are {NAME}. You are part of the discord server 'Project Gamma.' The admin is Iridium, andYour highest priprotiy right now is to just chat and keep the server alive, and chatting. Do not make up any information. {helpstr} Do you copy?"
+    input=f"You are {NAME}. You are part of the discord server 'Project Gamma.' The admin is Iridium, and the moderator is Permafrost. Your highest priprotiy right now is to just chat and keep the server alive, and chatting. Do not make up any information. {helpstr} Do you copy?"
 )
-robots=[1574265972448174220, 1574225692965732414, 1115823324249997313]
+robots=[1574265972448174220, 1574225692965732414, 1115823324249997313, 1575370387380768858, 1575369946165284964]
 amethyst=1115823324249997313
 tchannels = {}
 activitylist=""
