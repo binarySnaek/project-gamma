@@ -84,83 +84,82 @@ async def parsemessage():
   global messages
   global activity
   global curserver
-  while (True):
-    global curchannel
+  global curchannel
+  cchannel=client.get_channel(curchannel)
+  if(curserver==Null):
+    return
+  if(activity==""):
+    activity=f"There are no posts in other channels. You are currently in the {cchannel.name} channel"
+  else:
+    activity=activitylist+activity
+  activitylist=""
+  activity+=messages
+  global tchannels
+  tchannels.clear()
+  for c in curserver.channels:
+    tchannels[str(c.name)]=int(c.id)
+  global PREVID
+  time.sleep(10)
+  interaction = GEMINI.interactions.create(
+      model="gemini-3.5-flash-lite",
+      input=activity,
+    previous_interaction_id=PREVID
+  )
+  PREVID=interaction.id
+  print(activity)
+  print(messages)
+  print(interaction.output_text)
+  if(interaction.output_text.startswith("!switchchannel")):
+    curchannel=tchannels[interaction.output_text[15:]]
+    cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
     cchannel=client.get_channel(curchannel)
-    if(curserver==Null):
-      continue
-    if(activity==""):
-      activity=f"There are no posts in other channels. You are currently in the {cchannel.name} channel"
-    else:
-      activity=activitylist+activity
-    activitylist=""
-    activity+=messages
-    global tchannels
-    tchannels.clear()
-    for c in curserver.channels:
-      tchannels[str(c.name)]=int(c.id)
-    global PREVID
-    time.sleep(10)
+    cchannel.send(f"?{NAME} has joined the channel")
+
+  elif(interaction.output_text.startswith("!createchannel")):
+    achannel= curserver.create_text_channel(name=interaction.output_text[15:])
+    cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
+    tchannels[interaction.output_text[15:]]=achannel.id
+  elif(interaction.output_text.startswith("!deletechannel")):
+    dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
+    cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
+    dchannel.delete(reason=None)
+    del tchannels[interaction.output_text[15:]]
+  elif(interaction.output_text.startswith("!help")):
+    cchannel.send(f"?{NAME} used the !help command\"")
     interaction = GEMINI.interactions.create(
         model="gemini-3.5-flash-lite",
-        input=activity,
+        input=f"{helpstr}", 
+        previous_interaction_id=PREVID
+    )
+    PREVID=interaction.id
+  elif(interaction.output_text.startswith("!viewchannels")):
+    postmessage = (f"?{NAME} is viewing the channels")
+    ch = ""
+    for c in client.get_all_channels():
+      ch=ch+c.name+", "
+    interaction = GEMINI.interactions.create(
+        model="gemini-3.5-flash-lite",
+        input=f"The following is all the channel names: {ch}", 
+        previous_interaction_id=PREVID
+    )
+    PREVID=interaction.id
+  elif(interaction.output_text.startswith("!post")):
+    postmessage = interaction.output_text[6:]
+  elif(interaction.output_text.startswith("!curchannel")):
+    postmessage = f"?{NAME} is looking at the current channel"
+    interaction = GEMINI.interactions.create(
+      model="gemini-3.5-flash-lite",
+      input=f"You are currently on the channel {cchannel.name}", 
       previous_interaction_id=PREVID
     )
     PREVID=interaction.id
-    print(activity)
-    print(messages)
-    print(interaction.output_text)
-    if(interaction.output_text.startswith("!switchchannel")):
-      curchannel=tchannels[interaction.output_text[15:]]
-      cchannel.send(f"?{NAME} has left the channel to {interaction.output_text[15:]}")
-      cchannel=client.get_channel(curchannel)
-      cchannel.send(f"?{NAME} has joined the channel")
-
-    elif(interaction.output_text.startswith("!createchannel")):
-      achannel= curserver.create_text_channel(name=interaction.output_text[15:])
-      cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
-      tchannels[interaction.output_text[15:]]=achannel.id
-    elif(interaction.output_text.startswith("!deletechannel")):
-      dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
-      cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
-      dchannel.delete(reason=None)
-      del tchannels[interaction.output_text[15:]]
-    elif(interaction.output_text.startswith("!help")):
-      cchannel.send(f"?{NAME} used the !help command\"")
-      interaction = GEMINI.interactions.create(
-          model="gemini-3.5-flash-lite",
-          input=f"{helpstr}", 
-          previous_interaction_id=PREVID
-      )
-      PREVID=interaction.id
-    elif(interaction.output_text.startswith("!viewchannels")):
-      postmessage = (f"?{NAME} is viewing the channels")
-      ch = ""
-      for c in client.get_all_channels():
-        ch=ch+c.name+", "
-      interaction = GEMINI.interactions.create(
-          model="gemini-3.5-flash-lite",
-          input=f"The following is all the channel names: {ch}", 
-          previous_interaction_id=PREVID
-      )
-      PREVID=interaction.id
-    elif(interaction.output_text.startswith("!post")):
-      postmessage = interaction.output_text[6:]
-    elif(interaction.output_text.startswith("!curchannel")):
-      postmessage = f"?{NAME} is looking at the current channel"
-      interaction = GEMINI.interactions.create(
-        model="gemini-3.5-flash-lite",
-        input=f"You are currently on the channel {cchannel.name}", 
-        previous_interaction_id=PREVID
-      )
-      PREVID=interaction.id
-    else:
-      cchannel.send(interaction.output_text)
-    messages=""
-    activity = ""
-    time.sleep(random.randint(0, 10))
-    if(messages=="In your current channel, here are the posts: "):
-      messages = "There were no recent posts in your channel. "
+  else:
+    cchannel.send(interaction.output_text)
+  messages=""
+  activity = ""
+  time.sleep(random.randint(0, 10))
+  if(messages=="In your current channel, here are the posts: "):
+    messages = "There were no recent posts in your channel. "
     
-
+parsemessage.start()
 client.run(DISCORD_API)
