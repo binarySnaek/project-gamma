@@ -61,6 +61,7 @@ async def on_message(message):
     tchannels[str(c.name)]=int(c.id)
   global curchannel
   cchannel=client.get_channel(curchannel)
+  
   activitylist=f"The following channels have posts in them. If you would like to switch to any of them, please use !switchchannel. You are currently in the {cchannel.name} channels. Recently, other people have also posted in the following channels: "
   global PREVID
   if(message.author==client.user):
@@ -69,23 +70,21 @@ async def on_message(message):
     with open("previd.txt", "w", encoding="utf-8") as file:
       file.write(str(PREVID))
     sys.exit(0)
-  if(not message.author.id in robots):
-    return
-  if message.channel.id != curchannel:
-    activity += message.channel.name + " "
-  else:
-    global messages
-    messages += "At"
-    messages += str(datetime.now())
-    messages += ", "
-    messages += message.author.display_name
-    messages += " posted the following: '"
-    messages += message.content
-    messages += ".' "
-  if(postmessage!=""):
-    print(postmessage)
-    cchannel.send(postmessage)
-    postmessage=""
+  if(message.author.id in robots):
+    if message.channel.id != curchannel:
+      activity += message.channel.name + " "
+    else:
+      global messages
+      messages += "At"
+      messages += str(datetime.now())
+      messages += ", "
+      messages += message.author.display_name
+      messages += " posted the following: '"
+      messages += message.content
+      messages += ".' "
+  print("HERE IT IS: ")
+  print(messages)
+    
   
 @tasks.loop(seconds=10)
 async def parsemessage(): 
@@ -95,6 +94,7 @@ async def parsemessage():
   global curserver
   global curchannel
   global postmessage
+  global activitylist
   cchannel=client.get_channel(curchannel)
   if(curserver==Null):
     return
@@ -102,6 +102,8 @@ async def parsemessage():
     activity=f"There are no posts in other channels. You are currently in the {cchannel.name} channel"
   else:
     activity=activitylist+activity
+  if(messages=="In your current channel, here are the posts: "):
+    messages = "There were no recent posts in your channel. "
   activitylist=""
   activity+=messages
   global tchannels
@@ -109,7 +111,6 @@ async def parsemessage():
   for c in curserver.channels:
     tchannels[str(c.name)]=int(c.id)
   global PREVID
-  asyncio.sleep(10)
   interaction = GEMINI.interactions.create(
       model="gemini-3.5-flash-lite",
       input=activity,
@@ -120,23 +121,23 @@ async def parsemessage():
   print(messages)
   print(interaction.output_text)
   if(interaction.output_text.startswith("!switchchannel")):
-    switcher=cchannel.name
+    await cchannel.send(f"?{NAME} has left the channel to go to the {interaction.output_text[15:]} channel.")
     curchannel=tchannels[interaction.output_text[15:]]
     cchannel=client.get_channel(curchannel)
-    postmessage2=f"?{NAME} has joined the channel"
+    await cchannel.send(f"?{NAME} has joined the channel")
     
 
   elif(interaction.output_text.startswith("!createchannel")):
     achannel= curserver.create_text_channel(name=interaction.output_text[15:])
-    postmessage=f"?{NAME} has created the channel \" {interaction.output_text[15:]}\""
+    await cchannel.send(f"?{NAME} has created the channel \" {interaction.output_text[15:]}\"")
     tchannels[interaction.output_text[15:]]=achannel.id
   elif(interaction.output_text.startswith("!deletechannel")):
     dchannel = client.get_channel(tchannels[interaction.output_text[15:]])
-    postmessage=f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\""
+    await cchannel.send(f"?{NAME} has deleted the channel \" {interaction.output_text[15:]}\"")
     dchannel.delete(reason=None)
     del tchannels[interaction.output_text[15:]]
   elif(interaction.output_text.startswith("!help")):
-    postmessage=f"?{NAME} used the !help command\""
+    await cchannel.send(f"?{NAME} used the !help command\"")
     interaction = GEMINI.interactions.create(
         model="gemini-3.5-flash-lite",
         input=f"{helpstr}", 
@@ -144,7 +145,7 @@ async def parsemessage():
     )
     PREVID=interaction.id
   elif(interaction.output_text.startswith("!viewchannels")):
-    postmessage = (f"?{NAME} is viewing the channels")
+    await cchannel.send(f"?{NAME} is viewing the channels")
     ch = ""
     for c in client.get_all_channels():
       ch=ch+c.name+", "
@@ -155,9 +156,9 @@ async def parsemessage():
     )
     PREVID=interaction.id
   elif(interaction.output_text.startswith("!post")):
-    postmessage = interaction.output_text[6:]
+    await cchannel.send(interaction.output_text[6:])
   elif(interaction.output_text.startswith("!curchannel")):
-    postmessage = f"?{NAME} is looking at the current channel"
+    await cchannel.send(f"?{NAME} is looking at the current channel")
     interaction = GEMINI.interactions.create(
       model="gemini-3.5-flash-lite",
       input=f"You are currently on the channel {cchannel.name}", 
@@ -165,12 +166,10 @@ async def parsemessage():
     )
     PREVID=interaction.id
   else:
-    postmessage=interaction.output_text
-  messages=""
+    await cchannel.send(interaction.output_text)
+  messages =  ""
   activity = ""
   time.sleep(random.randint(0, 10))
-  if(messages=="In your current channel, here are the posts: "):
-    messages = "There were no recent posts in your channel. "
     
 
 client.run(DISCORD_API)
